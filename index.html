@@ -38,7 +38,7 @@ footer{justify-content:center;background:#0E1E28}
 }
 .cover .card{max-height:100%;overflow:auto}
 #guestSave{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:4px 0 6px}#guestSave b{flex-basis:100%;font-size:14px}#guestSave input{flex:1 1 150px;max-width:230px;min-height:36px;padding:4px 10px;border:2px solid #0E1E28;border-radius:9px;font:inherit;font-size:15px}#guestSave button{min-height:36px;background:#14abc4;font-weight:800}#guestSave small{flex-basis:100%;font-size:13px}#guestSave.done{color:#0B6E91;font-weight:800}
-#roleRow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 0}#roleRow span{flex-basis:100%;font-size:14px;font-weight:800}#roleRow small{font-weight:600;color:#0B6E91}#roleRow button{flex:1 1 40%;min-height:38px;background:#EAF8FC;color:#0E1E28;border:2px solid #0E1E28;font-weight:800;font-size:14px;padding:4px 6px}#roleRow button[aria-pressed=true]{background:#0E1E28;color:#fff}
+#roleRow{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:8px 0 0}#roleRow label{flex-basis:100%;font-size:14px;font-weight:800}#roleRow small{font-weight:600;color:#0B6E91}#roleSel{width:100%;min-height:42px;padding:6px 10px;background:#EAF8FC;color:#0E1E28;border:2px solid #0E1E28;border-radius:9px;font:inherit;font-size:15px;font-weight:800}
 #go.big{background:#14abc4;font-size:clamp(16px,3.8vw,20px);font-weight:800;padding:8px 30px;margin:2px 0}
 .cover.inspection-win{background:#0E1E28a6}
 .inspection-win .card{
@@ -67,7 +67,7 @@ footer{justify-content:center;background:#0E1E28}
 <section id="agencyLobby" aria-labelledby="agencyTitle">
 <h2 id="agencyTitle" tabindex="-1">Agency leaderboard</h2><a id="home" href="https://www.vivaplumbing.com">← Back to vivaplumbing.com</a>
 <div id="lbTabs"><button type="button" id="tabFull" aria-pressed="true">Full shift</button><button type="button" id="tabDaily" aria-pressed="false">Today’s challenge</button></div>
-<div id="roleRow" role="group" aria-label="Your role"><span>Your role <small>(harder pays more)</small></span><button type="button" data-d="0">Assistant PM</button><button type="button" data-d="1">Property Manager</button><button type="button" data-d="2">Senior PM</button><button type="button" data-d="3">Queen Bee 🐝</button></div>
+<div id="roleRow"><label for="roleSel">Your role <small>(harder pays more)</small></label><select id="roleSel"><option value="0">Assistant PM · Easy (L-plates on)</option><option value="1">Property Manager · Medium (+15% pay)</option><option value="2">Senior PM · Hard (+30% pay)</option><option value="3">Queen Bee 🐝 · Nightmare (+50% pay)</option></select></div>
 <p id="lobbyHelp">Tap an agency to play. Most fees earned across all its games wins. Scores are shared on every device.</p>
 <ol id="agencyRanks"></ol>
 <form id="agencyForm">
@@ -2051,7 +2051,7 @@ function saveAgencyScore(level=highestLevel){
     lbPush(activeAgency);
   }
 }
-const GAME_VER="2026-12-09e";   // 9 Dec: bump with every upload AND put the same text in boperty/version.txt
+const GAME_VER="2026-12-09f";   // 9 Dec: bump with every upload AND put the same text in boperty/version.txt
 let verAt=0;
 async function checkNewVersion(){   // a phone left on an old copy reloads itself at the leaderboard
   if(Date.now()-verAt<60000)return;verAt=Date.now();
@@ -2146,11 +2146,11 @@ function lbGame(row,fees,id,tries=0){   // one finished game -> the agency's tot
     if((!out||out.slow)&&tries<3)setTimeout(()=>lbGame(row,fees,id,tries+1),out?21000:8000);
   });
 }
-function showRoles(){
-  for(const b of document.querySelectorAll("#roleRow button"))b.setAttribute("aria-pressed",String(Number(b.dataset.d)===diffIdx));
+function showRoles(){   // 9 Dec (Richie): a drop-down, Assistant PM (easy) until someone picks another
+  $("roleSel").value=String(diffIdx);
   $("roleRow").hidden=lobbyTab==="daily";
 }
-for(const b of document.querySelectorAll("#roleRow button"))b.onclick=()=>{diffIdx=Number(b.dataset.d);try{localStorage.setItem("bopDiff",String(diffIdx));}catch{}showRoles();};
+$("roleSel").onchange=()=>{diffIdx=Math.min(3,Math.max(0,Number($("roleSel").value)||0));try{localStorage.setItem("bopDiff",String(diffIdx));}catch{}};
 function start(agency,daily=false){
   unlockAudio();
   setRunDiff(daily?0:diffIdx);runId=Math.random().toString(36).slice(2,10)+Date.now().toString(36);
