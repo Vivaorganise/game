@@ -71,6 +71,11 @@ footer{justify-content:center;background:#0E1E28}
 #lbToggle[aria-expanded=true] span{display:inline-block;transform:rotate(180deg)}
 #lbBox[hidden]{display:none}#agencyLobby #home{margin-top:10px}
 #nmLinks{display:flex;justify-content:space-between;gap:8px}
+#guestTop{display:block;width:100%;min-height:44px;margin:6px 0 2px;background:#fff;color:#0E1E28;border:2px solid #0E1E28;font-size:15px;font-weight:800}#guestTop small{font-weight:600;color:#536467}
+#guestTop[hidden],#agList[hidden],#guestPlay[hidden],#nameBits[hidden],#playBits[hidden],#agChip[hidden],#agSearch[hidden],#agMissing[hidden]{display:none}
+#nameBits{display:flex;flex-direction:column;gap:6px}
+#agChip{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 8px 6px 12px;background:#0E1E28;color:#fff;border-radius:10px;font-size:17px}#agChip span{flex:1;overflow-wrap:anywhere}
+#agChange{background:#fff;color:#0E1E28;font-size:14px;padding:6px 12px;min-height:36px}
 #setup{display:flex;flex-direction:column;gap:6px;margin:8px 0 4px}
 #setup[hidden],#meCard[hidden]{display:none}
 #setup>b{font-size:16px}#setup label{font-size:14px;font-weight:800;margin-top:4px}#setup label small{font-weight:600;color:#0B6E91}
@@ -88,20 +93,26 @@ footer{justify-content:center;background:#0E1E28}
 <div id="report" hidden><div class="reportActions"><h2 id="reportTitle"></h2><button id="continue">Continue</button></div><p id="ownerReply"></p><ol id="missed"></ol></div>
 <section id="agencyLobby" aria-labelledby="agencyTitle">
 <h2 id="agencyTitle" tabindex="-1">Pick your agency</h2>
+<button type="button" id="guestTop">Just play as a guest <small>(score not saved)</small></button>
 <form id="setup" hidden autocomplete="off">
 <input id="agSearch" type="search" placeholder="Start typing your agency" maxlength="48" aria-label="Your agency">
+<div id="agChip" hidden><span>✓ <b id="agChipName"></b></span><button type="button" id="agChange">Change</button></div>
 <div id="agList" role="listbox" aria-label="Agencies"></div>
 <button type="button" id="agMissing" class="linkBtn">My agency isn’t listed</button>
+<div id="nameBits">
 <label for="nmInput">Your name on the board <small>(🎲 for another, or type your own)</small></label>
 <div id="nameRow"><button type="button" id="nmBadge" aria-label="Change your badge"></button><input id="nmInput" maxlength="30" aria-describedby="nmNote"><button type="button" id="nmDice" aria-label="Suggest another name">🎲</button></div>
 <div id="nmLinks"><button type="button" id="nmReal" class="linkBtn">Use my real name</button><button type="button" id="setupCancel" class="linkBtn">Cancel</button></div>
+</div>
 <small id="nmNote"></small>
 <small id="setupMsg" role="status"></small>
 </form>
 <div id="meCard" hidden><span id="meBadge" aria-hidden="true"></span><span id="meText"><b id="meName"></b><small id="meAgency"></small></span><button type="button" id="meChange">Not you?</button></div>
+<div id="playBits">
 <div id="roleRow"><label for="roleSel">Your role <small>(harder pays more)</small></label><select id="roleSel"><option value="0">Assistant PM · Easy (L-plates on)</option><option value="1">Property Manager · Medium (+15% pay)</option><option value="2">Senior PM · Hard (+30% pay)</option><option value="3">Queen Bee 🐝 · Nightmare (+50% pay)</option></select></div>
 <button type="button" id="playBtn">Play</button>
 <div id="playMore"><button type="button" id="dailyBtn">Today’s challenge</button><button type="button" id="guestPlay">Play as guest</button></div>
+</div>
 <button type="button" id="lbToggle" aria-expanded="false" aria-controls="lbBox">🏆 Leaderboard <span aria-hidden="true">▾</span></button>
 <div id="lbBox" hidden>
 <div id="lbTabs" role="group" aria-label="Leaderboards"><button type="button" data-tab="full" aria-pressed="true">Agencies</button><button type="button" data-tab="avg" aria-pressed="false">Average</button><button type="button" data-tab="players" aria-pressed="false">Players</button><button type="button" data-tab="mine" aria-pressed="false">My agency</button><button type="button" data-tab="daily" aria-pressed="false">Today</button></div>
@@ -2111,7 +2122,7 @@ function saveAgencyScore(level=highestLevel){
     lbPush(activeAgency);
   }
 }
-const GAME_VER="2026-12-10b";   // 9 Dec: bump with every upload AND put the same text in boperty/version.txt
+const GAME_VER="2026-12-10c";   // 9 Dec: bump with every upload AND put the same text in boperty/version.txt
 let verAt=0;
 async function checkNewVersion(){   // a phone left on an old copy reloads itself at the leaderboard
   if(Date.now()-verAt<60000)return;verAt=Date.now();
@@ -2208,6 +2219,14 @@ document.querySelectorAll("#lbTabs button").forEach(b=>b.onclick=()=>{if(b.datas
 /* ---------- 10 Dec: who's playing. Saved on the device; asked again (filled in, one tap) each time the page loads ---------- */
 let meThisLoad=false;   // Richie 1:22pm: pick your agency first, remembered until the page reloads
 function setupOpen(){return !$("setup").hidden;}
+function setupReady(){return agMissing?cleanAgency($("agSearch").value).length>=2:!!pickAg;}
+function setupView(){   // 3:17pm: pick your agency (or play as a guest) first; the name and Play only once an agency is picked
+  const open=setupOpen(),ready=setupReady(),chip=open&&!agMissing&&!!pickAg;
+  $("guestTop").hidden=!open;$("guestPlay").hidden=open;
+  $("agChip").hidden=!chip;if(chip)$("agChipName").textContent=pickAg;
+  $("agSearch").hidden=chip;$("agList").hidden=chip||agMissing;$("agMissing").hidden=chip;
+  $("nameBits").hidden=open&&!ready;$("playBits").hidden=open&&!ready;
+}
 function showMe(){
   const open=setupOpen();
   $("meCard").hidden=!me||open;
@@ -2218,6 +2237,7 @@ function showMe(){
   }
   const nm=open?cleanPlayer($("nmInput").value):me&&me.name;
   $("playBtn").textContent=nm?"Play as "+nm:"Play";
+  setupView();
 }
 let pickAg=null,agMissing=false,realName=false,nmBadge=0,nmTaken=0;
 function suggestName(){
@@ -2228,7 +2248,7 @@ function suggestName(){
 }
 function renderAgList(){
   const box=$("agList");
-  if(agMissing){box.hidden=true;return;}
+  if(agMissing){box.hidden=true;setupView();return;}
   const q=$("agSearch").value.trim().toLowerCase();
   const all=lbLists().agencies;
   const hits=all.filter(a=>!q||a.toLowerCase().includes(q)||(pickAg&&a===pickAg));
@@ -2237,6 +2257,7 @@ function renderAgList(){
     b.setAttribute("aria-selected",String(a===pickAg));b.textContent=(a===pickAg?"✓ ":"")+a;
     b.onclick=()=>{pickAg=a;$("agSearch").value=a;$("setupMsg").textContent="";renderAgList();};return b;}));
   if(!hits.length){const p=document.createElement("small");p.textContent="Not on the list - tap “My agency isn’t listed”.";box.replaceChildren(p);}
+  setupView();
 }
 function setMissing(on){
   agMissing=on;$("agMissing").textContent=on?"Pick from the list instead":"My agency isn’t listed";
@@ -2255,6 +2276,8 @@ function openSetup(){
 function closeSetup(){$("setup").hidden=true;showMe();}
 $("agSearch").oninput=()=>{if(!agMissing){const v=$("agSearch").value.trim().toLowerCase();pickAg=lbLists().agencies.find(a=>a.toLowerCase()===v)||null;}renderAgList();};
 $("agMissing").onclick=()=>setMissing(!agMissing);
+$("agChange").onclick=()=>{pickAg=null;$("agSearch").value="";$("setupMsg").textContent="";renderAgList();};
+$("guestTop").onclick=()=>start(null,false);
 $("nmDice").onclick=()=>{realName=false;$("nmInput").value=suggestName();nmBadge=Math.floor(Math.random()*BADGES.length);$("nmBadge").textContent=BADGES[nmBadge];setMissing(agMissing);showMe();};
 $("nmBadge").onclick=()=>{nmBadge=(nmBadge+1)%BADGES.length;$("nmBadge").textContent=BADGES[nmBadge];};
 $("nmReal").onclick=()=>{realName=true;$("nmInput").value="";$("nmInput").placeholder="Your first name (or full name)";$("nmNote").textContent="Your real name will show on the public leaderboard.";$("nmInput").focus();showMe();};
